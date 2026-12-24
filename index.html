@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statistics Calculator</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 24px;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+        .hero {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+            padding: 36px;
+            text-align: center;
+        }
+        h1 { margin: 0 0 10px; color: #1976d2; font-size: 34px; }
+        .intro { max-width: 700px; margin: 0 auto 28px; color: #555; line-height: 1.6; }
+        .function-list {
+            max-width: 700px;
+            margin: 24px auto 0;
+            text-align: left;
+        }
+        .function-list ul { margin: 0; padding-left: 22px; }
+        .function-list li { margin: 10px 0; line-height: 1.5; }
+        .function-list a {
+            color: #1976d2;
+            font-weight: bold;
+            text-decoration: underline;
+        }
+        footer {
+            margin-top: 18px;
+            text-align: center;
+            color: #666;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        @media (max-width: 700px) {
+            body { padding: 12px; }
+            .hero { padding: 22px 16px; }
+            h1 { font-size: 28px; }
+        }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <section class="hero">
+            <h1>Statistics Calculator</h1>
+            <p class="intro">
+                This calculator was created to help students perform simple hypothesis tests and understand the results.
+                Choose a test from the list below based on the requirements for your application.
+            </p>
+
+            <div class="function-list">
+                <ul>
+                    <li><a href="calculator.html?test=z-test">Z-Test (Known σ):</a> Compare one sample mean with a hypothesized population mean when the population standard deviation is known.</li>
+                    <li><a href="calculator.html?test=t-test">One-Sample T-Test (Unknown σ):</a> Compare one sample mean with a hypothesized mean when the standard deviation is estimated from the sample.</li>
+                    <li><a href="two-sample-t.html">Two-Sample T-Test:</a> Compare two independent sample means when the population standard deviations are unknown.</li>
+                </ul>
+            </div>
+        </section>
+
+        <footer>
+            Created by Professor Ezra Hausman of Mass Bay Community College,<br>
+            with help from GitHub Copilot using the Copilot SDK in VS Code.
+        </footer>
+    </main>
+</body>
+</html>
