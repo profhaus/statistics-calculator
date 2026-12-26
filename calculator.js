@@ -12,49 +12,6 @@ let criticalZDisplay, pValueDisplay, pValueInterpretationDisplay;
 let conclusionDisplay, conclusionItem, checkDecisionBtn, decisionFeedback;
 let sampleStdDevGroup, testStatisticLabel, criticalValueLabel;
 
-function normalCDF(z) {
-    if (z === 0) return 0.5;
-    const absZ = Math.abs(z);
-    const b1 = 0.319381530;
-    const b2 = -0.356563782;
-    const b3 = 1.781477937;
-    const b4 = -1.821255978;
-    const b5 = 1.330274429;
-    const p = 0.2316419;
-    const c = 0.39894228;
-    const t = 1.0 / (1.0 + p * absZ);
-    const numerator = 1.0 - c * Math.exp(-absZ * absZ / 2.0) * t * (b1 + t * (b2 + t * (b3 + t * (b4 + t * b5))));
-    if (z >= 0) {
-        return numerator;
-    } else {
-        return 1.0 - numerator;
-    }
-}
-
-function inverseNormalCDF(p) {
-    if (p < 0 || p > 1) {
-        throw new Error("Probability must be between 0 and 1");
-    }
-    if (p === 0.5) return 0;
-    if (p === 0) return -10;
-    if (p === 1) return 10;
-    let low = -10;
-    let high = 10;
-    for (let i = 0; i < 100; i++) {
-        const mid = (low + high) / 2;
-        const cdfMid = normalCDF(mid);
-        if (Math.abs(cdfMid - p) < 1e-10) {
-            break;
-        }
-        if (cdfMid < p) {
-            low = mid;
-        } else {
-            high = mid;
-        }
-    }
-    return (low + high) / 2;
-}
-
 // T-DISTRIBUTION FUNCTIONS
 function gamma(x) {
     const g = 7;
@@ -169,34 +126,6 @@ function logBeta(a, b) {
     return lnGamma(a) + lnGamma(b) - lnGamma(a + b);
 }
 
-function lnGamma(x) {
-    // Logarithm of gamma function using Lanczos approximation
-    if (x < 0.5) {
-        return Math.log(Math.PI) - Math.log(Math.sin(Math.PI * x)) - lnGamma(1 - x);
-    }
-    
-    x -= 1;
-    const c = [
-        0.99999999999980993,
-        676.5203681218851,
-        -1259.1392167224028,
-        771.32342877765313,
-        -176.61502916214059,
-        12.507343278686905,
-        -0.13857109526572012,
-        9.9843695780195716e-6,
-        1.5056327351493116e-7
-    ];
-    
-    let z = c[0];
-    for (let i = 1; i < c.length; i++) {
-        z += c[i] / (x + i);
-    }
-    
-    const t = x + 7.5;
-    return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(z);
-}
-
 function continuedFractionBeta(a, b, x) {
     // Modified Lentz method for evaluating continued fractions
     // Computes the continued fraction for the incomplete beta function
@@ -288,269 +217,6 @@ function tPDF(t, df) {
     return (numerator / denominator) * Math.pow(base, -(df + 1) / 2);
 }
 
-// DRAWING FUNCTIONS
-function drawDistributionChart(statistic, criticalValue, testType, tailDirection, nullMean, stdError, sampleMean, testMethod = 'z', df = null) {
-    const chartContainer = document.getElementById("distributionChart");
-    chartContainer.innerHTML = "";
-    
-    const width = 600;
-    const height = 320;
-    const margin = { top: 30, right: 20, bottom: 100, left: 50 };
-    const plotWidth = width - margin.left - margin.right;
-    const plotHeight = height - margin.top - margin.bottom;
-    
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("width", width);
-    svg.setAttribute("height", height);
-    svg.setAttribute("style", "background-color: #fafafa; border: 1px solid #ddd; border-radius: 4px;");
-    
-    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-    g.setAttribute("transform", "translate(" + margin.left + "," + margin.top + ")");
-    svg.appendChild(g);
-    
-    const zMin = -4;
-    const zMax = 4;
-    const zRange = zMax - zMin;
-    
-    function xScale(z) {
-        return ((z - zMin) / zRange) * plotWidth;
-    }
-    
-    function yFromZ(z) {
-        if (testMethod === 'z') {
-            const pdf = (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-z * z / 2);
-            return plotHeight - (pdf * plotHeight * 2.5);
-        } else {
-            const pdf = tPDF(z, df);
-            return plotHeight - (pdf * plotHeight * 2.5);
-        }
-    }
-    
-    // Draw normal distribution curve
-    let pathData = "M " + xScale(zMin) + " " + yFromZ(zMin);
-    for (let z = zMin; z <= zMax; z += 0.05) {
-        pathData += " L " + xScale(z) + " " + yFromZ(z);
-    }
-    
-    const curve = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    curve.setAttribute("d", pathData);
-    curve.setAttribute("stroke", "#1976d2");
-    curve.setAttribute("stroke-width", "2");
-    curve.setAttribute("fill", "none");
-    g.appendChild(curve);
-    
-    // Draw rejection region(s)
-    if (testType === "two-tailed") {
-        const leftX = xScale(-Math.abs(criticalValue));
-        const rightX = xScale(Math.abs(criticalValue));
-        
-        const leftPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        leftPath.setAttribute("d", "M " + leftX + " " + yFromZ(-Math.abs(criticalValue)) + " L 0 " + yFromZ(-4) + " L " + leftX + " " + yFromZ(-4) + " Z");
-        leftPath.setAttribute("fill", "#ffcccc");
-        leftPath.setAttribute("opacity", "0.5");
-        g.appendChild(leftPath);
-        
-        const rightPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        rightPath.setAttribute("d", "M " + rightX + " " + yFromZ(Math.abs(criticalValue)) + " L " + plotWidth + " " + yFromZ(4) + " L " + rightX + " " + yFromZ(4) + " Z");
-        rightPath.setAttribute("fill", "#ffcccc");
-        rightPath.setAttribute("opacity", "0.5");
-        g.appendChild(rightPath);
-    } else {
-        if (tailDirection === "left") {
-            const critX = xScale(criticalValue);
-            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-            path.setAttribute("d", "M 0 " + yFromZ(zMin) + " L " + critX + " " + yFromZ(criticalValue) + " L " + critX + " " + plotHeight + " L 0 " + plotHeight + " Z");
-            path.setAttribute("fill", "#ffcccc");
-            path.setAttribute("opacity", "0.5");
-            g.appendChild(path);
-        } else {
-            const critX = xScale(criticalValue);
-            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-            path.setAttribute("d", "M " + critX + " " + yFromZ(criticalValue) + " L " + plotWidth + " " + yFromZ(zMax) + " L " + plotWidth + " " + plotHeight + " L " + critX + " " + plotHeight + " Z");
-            path.setAttribute("fill", "#ffcccc");
-            path.setAttribute("opacity", "0.5");
-            g.appendChild(path);
-        }
-    }
-    
-    // Draw critical value line(s)
-    if (testType === "two-tailed") {
-        const leftLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        leftLine.setAttribute("x1", xScale(-Math.abs(criticalValue)));
-        leftLine.setAttribute("y1", yFromZ(-Math.abs(criticalValue)));
-        leftLine.setAttribute("x2", xScale(-Math.abs(criticalValue)));
-        leftLine.setAttribute("y2", plotHeight);
-        leftLine.setAttribute("stroke", "#ff0000");
-        leftLine.setAttribute("stroke-width", "2");
-        leftLine.setAttribute("stroke-dasharray", "5,5");
-        g.appendChild(leftLine);
-        
-        const rightLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        rightLine.setAttribute("x1", xScale(Math.abs(criticalValue)));
-        rightLine.setAttribute("y1", yFromZ(Math.abs(criticalValue)));
-        rightLine.setAttribute("x2", xScale(Math.abs(criticalValue)));
-        rightLine.setAttribute("y2", plotHeight);
-        rightLine.setAttribute("stroke", "#ff0000");
-        rightLine.setAttribute("stroke-width", "2");
-        rightLine.setAttribute("stroke-dasharray", "5,5");
-        g.appendChild(rightLine);
-    } else {
-        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        line.setAttribute("x1", xScale(criticalValue));
-        line.setAttribute("y1", yFromZ(criticalValue));
-        line.setAttribute("x2", xScale(criticalValue));
-        line.setAttribute("y2", plotHeight);
-        line.setAttribute("stroke", "#ff0000");
-        line.setAttribute("stroke-width", "2");
-        line.setAttribute("stroke-dasharray", "5,5");
-        g.appendChild(line);
-    }
-    
-    // Draw test statistic line (drawn last so it's on top)
-    const testStatX = xScale(statistic);
-    const testStatY1 = yFromZ(statistic);
-    
-    const testStatLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    testStatLine.setAttribute("x1", testStatX);
-    testStatLine.setAttribute("y1", 0);
-    testStatLine.setAttribute("x2", testStatX);
-    testStatLine.setAttribute("y2", plotHeight);
-    testStatLine.setAttribute("stroke", "#4caf50");
-    testStatLine.setAttribute("stroke-width", "3");
-    testStatLine.setAttribute("pointer-events", "none");
-    testStatLine.setAttribute("opacity", "0.9");
-    g.appendChild(testStatLine);
-    
-    // All axis labels are now below the chart
-    
-    // Z-score axis label (Z-Scores or T-Values depending on test method)
-    const zScoresAxisLabel = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    zScoresAxisLabel.setAttribute("x", plotWidth / 2);
-    zScoresAxisLabel.setAttribute("y", plotHeight + 16);
-    zScoresAxisLabel.setAttribute("text-anchor", "middle");
-    zScoresAxisLabel.setAttribute("font-size", "12");
-    zScoresAxisLabel.setAttribute("font-weight", "bold");
-    zScoresAxisLabel.setAttribute("fill", "#555");
-    zScoresAxisLabel.textContent = testMethod === 'z' ? "Z-Scores" : "T-Values";
-    g.appendChild(zScoresAxisLabel);
-    
-    // Z-score numbers (-4, -2, 0, +2, +4)
-    const topAxisY = plotHeight + 30;
-    const labels = ["-4", "-2", "0", "+2", "+4"];
-    const labelPositions = [zMin, zMin + zRange/2 - 2, 0, 2, zMax];
-    
-    labels.forEach((label, index) => {
-        const x = xScale(labelPositions[index]);
-        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        text.setAttribute("x", x);
-        text.setAttribute("y", topAxisY);
-        text.setAttribute("text-anchor", "middle");
-        text.setAttribute("font-size", "11");
-        text.setAttribute("fill", "#666");
-        text.textContent = label;
-        g.appendChild(text);
-    });
-    
-    // Sample Means axis label
-    const sampleMeansLabel = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    sampleMeansLabel.setAttribute("x", plotWidth / 2);
-    sampleMeansLabel.setAttribute("y", plotHeight + 51);
-    sampleMeansLabel.setAttribute("text-anchor", "middle");
-    sampleMeansLabel.setAttribute("font-size", "12");
-    sampleMeansLabel.setAttribute("font-weight", "bold");
-    sampleMeansLabel.setAttribute("fill", "#555");
-    sampleMeansLabel.textContent = "Sample Means";
-    g.appendChild(sampleMeansLabel);
-    
-    // Sample mean values (actual values)
-    const bottomAxisY = plotHeight + 64;
-    for (let z = -4; z <= 4; z += 2) {
-        const x = xScale(z);
-        const value = nullMean + (z * stdError);
-        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        text.setAttribute("x", x);
-        text.setAttribute("y", bottomAxisY);
-        text.setAttribute("text-anchor", "middle");
-        text.setAttribute("font-size", "11");
-        text.setAttribute("fill", "#666");
-        text.textContent = value.toFixed(1);
-        g.appendChild(text);
-    }
-    
-    // Draw axes
-    const xAxisLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    xAxisLine.setAttribute("x1", "0");
-    xAxisLine.setAttribute("y1", plotHeight);
-    xAxisLine.setAttribute("x2", plotWidth);
-    xAxisLine.setAttribute("y2", plotHeight);
-    xAxisLine.setAttribute("stroke", "#333");
-    xAxisLine.setAttribute("stroke-width", "1");
-    g.appendChild(xAxisLine);
-    
-    const yAxisLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    yAxisLine.setAttribute("x1", "0");
-    yAxisLine.setAttribute("y1", "0");
-    yAxisLine.setAttribute("x2", "0");
-    yAxisLine.setAttribute("y2", plotHeight);
-    yAxisLine.setAttribute("stroke", "#333");
-    yAxisLine.setAttribute("stroke-width", "1");
-    g.appendChild(yAxisLine);
-    
-    // Draw vertical gridlines for integer Z-scores
-    for (let z = -4; z <= 4; z++) {
-        const x = xScale(z);
-        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        line.setAttribute("x1", x);
-        line.setAttribute("y1", 0);
-        line.setAttribute("x2", x);
-        line.setAttribute("y2", plotHeight);
-        line.setAttribute("stroke", "#ddd");
-        line.setAttribute("stroke-width", "1.5");
-        g.appendChild(line);
-    }
-    
-    // Legend - positioned to the right of the plot area
-    const legendBaseY = 20;
-    const legendBaseX = plotWidth - 110;
-    
-    const criticalLegendLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    criticalLegendLine.setAttribute("x1", legendBaseX);
-    criticalLegendLine.setAttribute("y1", legendBaseY);
-    criticalLegendLine.setAttribute("x2", legendBaseX + 20);
-    criticalLegendLine.setAttribute("y2", legendBaseY);
-    criticalLegendLine.setAttribute("stroke", "#ff0000");
-    criticalLegendLine.setAttribute("stroke-width", "2");
-    criticalLegendLine.setAttribute("stroke-dasharray", "5,5");
-    g.appendChild(criticalLegendLine);
-    
-    const criticalLegendText = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    criticalLegendText.setAttribute("x", legendBaseX + 25);
-    criticalLegendText.setAttribute("y", legendBaseY + 4);
-    criticalLegendText.setAttribute("font-size", "13");
-    criticalLegendText.setAttribute("fill", "#333");
-    criticalLegendText.textContent = "Critical Value";
-    g.appendChild(criticalLegendText);
-    
-    const testStatLegendLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    testStatLegendLine.setAttribute("x1", legendBaseX);
-    testStatLegendLine.setAttribute("y1", legendBaseY + 20);
-    testStatLegendLine.setAttribute("x2", legendBaseX + 20);
-    testStatLegendLine.setAttribute("y2", legendBaseY + 20);
-    testStatLegendLine.setAttribute("stroke", "#4caf50");
-    testStatLegendLine.setAttribute("stroke-width", "3");
-    g.appendChild(testStatLegendLine);
-    
-    const testStatLegendText = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    testStatLegendText.setAttribute("x", legendBaseX + 25);
-    testStatLegendText.setAttribute("y", legendBaseY + 24);
-    testStatLegendText.setAttribute("font-size", "13");
-    testStatLegendText.setAttribute("fill", "#333");
-    testStatLegendText.textContent = testMethod === 'z' ? "Your Z-Statistic" : "Your T-Statistic";
-    g.appendChild(testStatLegendText);
-    
-    chartContainer.appendChild(svg);
-}
-
 function getTestType() {
     return document.querySelector("input[name=\"testType\"]:checked").value;
 }
@@ -578,15 +244,23 @@ function updateTestSelection() {
         window.location.href = "two-sample-t.html";
         return;
     }
+    if (testMethod === 'proportion-z') {
+        window.location.href = "proportion-z.html";
+        return;
+    }
+    if (testMethod === 'regression') {
+        window.location.href = "regression.html";
+        return;
+    }
     
     if (testMethod === 'z-test') {
-        popStdDevGroup.style.display = "block";
+        popStdDevGroup.style.display = "";
         sampleStdDevGroup.style.display = "none";
         testSubtitle.textContent = "One-Sample Z-Test for Population Mean";
         testInfo.innerHTML = '<strong>What is this?</strong> This calculator performs a <strong>hypothesis test</strong> to determine if a sample mean is significantly different from a hypothesized population mean. Use this when you know the population standard deviation.';
     } else {
         popStdDevGroup.style.display = "none";
-        sampleStdDevGroup.style.display = "block";
+        sampleStdDevGroup.style.display = "";
         testSubtitle.textContent = "One-Sample T-Test for Population Mean";
         testInfo.innerHTML = '<strong>What is this?</strong> This calculator performs a <strong>hypothesis test</strong> to determine if a sample mean is significantly different from a hypothesized population mean. Use this when you don\'t know the population standard deviation and must estimate it from your sample.';
     }
@@ -809,7 +483,7 @@ function calculateZTest() {
     conclusionItem.style.display = "none";
 
     const tailDir = testType === "one-tailed" ? getTailDirection() : null;
-    drawDistributionChart(zStatistic, criticalZ, testType, tailDir, nullMean, standardError, sampleMean, 'z');
+    drawDistributionChart(zStatistic, criticalZ, testType, tailDir, nullMean, standardError, sampleMean, 'z', null, alpha);
 
     resultsDiv.classList.add("show");
 }
@@ -929,7 +603,7 @@ function calculateTTest() {
     conclusionItem.style.display = "none";
 
     const tailDir = testType === "one-tailed" ? getTailDirection() : null;
-    drawDistributionChart(tStatistic, criticalT, testType, tailDir, nullMean, standardError, sampleMean, 't', df);
+    drawDistributionChart(tStatistic, criticalT, testType, tailDir, nullMean, standardError, sampleMean, 't', df, alpha, { tDensity: tPDF });
 
     resultsDiv.classList.add("show");
 }
@@ -943,6 +617,10 @@ function clear() {
     alphaInput.value = "";
     document.getElementById("twoTailed").checked = true;
     clearError();
+    resetResults();
+}
+
+function resetResults() {
     resultsDiv.classList.remove("show");
     decisionFeedback.style.display = "none";
     decisionFeedback.innerHTML = "";
@@ -1003,8 +681,13 @@ document.addEventListener("DOMContentLoaded", function() {
         radio.addEventListener("change", updateTailDirectionVisibility);
     });
 
-    testSelector.addEventListener("input", updateTestSelection);
-    testSelector.addEventListener("change", updateTestSelection);
+    testSelector.addEventListener("change", () => {
+        if (testSelector.value === 'z-test' || testSelector.value === 't-test') {
+            resetResults();
+            clearError();
+        }
+        updateTestSelection();
+    });
 
     document.querySelectorAll(".decision-btn").forEach(btn => {
         btn.addEventListener("click", function() {

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professor Hausman's Statistics Calculator</title>
+    <link rel="stylesheet" href="./explanation-mode.css">
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 20px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; color: #333; }
+        .container { width: 100%; max-width: 760px; margin: 0 auto; }
+        .card { background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.1); padding: 35px; margin-bottom: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 20px; }
+        h1 { margin: 0 0 6px; color: #1976d2; font-size: 28px; }
+        h2 { color: #1976d2; font-size: 18px; }
+        .subtitle { margin: 0; color: #666; font-size: 14px; }
+        select { padding: 10px 12px; border: 2px solid #1976d2; border-radius: 4px; background: white; color: #1976d2; font-weight: bold; }
+        .info-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 15px; margin-bottom: 20px; font-size: 14px; line-height: 1.6; }
+        label { display: block; font-weight: 600; margin-bottom: 8px; }
+        textarea { display: block; width: 100%; min-height: 180px; padding: 10px; border: 1px solid #aaa; border-radius: 4px; font: 14px Consolas, monospace; resize: vertical; }
+        .checkbox { display: flex; align-items: center; gap: 8px; margin: 14px 0; font-weight: normal; }
+        .buttons { display: flex; gap: 12px; flex-wrap: wrap; }
+        button { border: 0; border-radius: 4px; padding: 12px 15px; font-weight: bold; cursor: pointer; }
+        #importBtn { background: #1976d2; color: white; }
+        #clearBtn { background: #f44336; color: white; }
+        #viewDataBtn, #regressionBtn, #closeDataBtn, #saveWorkBtn, #openWorkBtn, #runSignificanceBtn { background: #1976d2; color: white; }
+        .test-options { border: 0; padding: 0; margin: 15px 0; }
+        .test-options legend { font-weight: 600; margin-bottom: 8px; }
+        .test-options label { font-weight: normal; }
+        #significanceAlpha { width: 120px; padding: 8px; border: 1px solid #aaa; border-radius: 4px; font-size: 14px; }
+        #significanceResult { margin-top: 20px; padding: 15px; background: #e3f2fd; line-height: 1.6; }
+        #significanceResult p { margin: 8px 0; }
+        #significanceChart { display: block; width: 100%; height: auto; margin: 12px 0; background: #fafafa; border: 1px solid #ddd; border-radius: 4px; }
+        .decision-box { margin-top: 15px; padding: 15px; background: #f5f5f5; border-radius: 4px; }
+        .decision-title { text-align: center; font-weight: bold; margin-bottom: 10px; }
+        .decision-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .decision-btn { background: white; border: 2px solid #1976d2; color: #1976d2; }
+        .decision-btn.selected.reject { background: #f44336; color: white; border-color: #f44336; }
+        .decision-btn.selected.fail { background: #4caf50; color: white; border-color: #4caf50; }
+        #checkSignificanceDecision { width: 100%; margin-top: 12px; background: #1976d2; color: white; }
+        #significanceFeedback { margin-top: 12px; padding: 12px; border-left: 4px solid #1976d2; background: #e3f2fd; }
+        #significanceFeedback.correct { border-color: #4caf50; background: #e8f5e9; }
+        #significanceFeedback.incorrect { border-color: #f44336; background: #ffebee; }
+        .error { margin-top: 15px; padding: 12px; background: #ffebee; border-left: 4px solid #f44336; color: #c62828; }
+        .statistic { padding: 12px 0; border-bottom: 1px solid #eee; }
+        .statistic h3 { margin: 0 0 10px; font-size: 15px; }
+        .formula { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 4px 0; overflow-x: auto; overflow-y: hidden; }
+        .formula math { font-size: 19px; }
+        mover > mo { padding-bottom: 0.2em; }
+        #scatterplot { display: block; width: 100%; height: auto; margin: 15px 0; }
+        #regressionResult { padding: 12px; background: #e3f2fd; line-height: 1.5; }
+        dialog { width: min(600px, 90vw); max-height: 80vh; border: 0; border-radius: 8px; padding: 24px; box-shadow: 0 2px 15px rgba(0,0,0,.3); }
+        dialog::backdrop { background: rgba(0,0,0,.5); }
+        dialog .table-container { max-height: 55vh; overflow: auto; margin-bottom: 15px; }
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 8px 12px; border: 1px solid #ddd; text-align: left; }
+        th { background: #e3f2fd; }
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .card { padding: 18px; }
+            .header { align-items: flex-start; flex-direction: column; }
+            h1 { font-size: 22px; }
+        }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <section class="card">
+            <div class="header">
+                <div>
+                    <h1>Professor Hausman's Statistics Calculator</h1>
+                    <p class="subtitle">Regression Data</p>
+                </div>
+                <div class="calculator-controls">
+                    <select id="testSelector" aria-label="Choose calculator">
+                        <option value="home">Home</option>
+                        <option value="z-test">Z-Test</option>
+                        <option value="proportion-z">Z-Test for a Population Proportion</option>
+                        <option value="t-test">T-Test</option>
+                        <option value="two-sample-t">Two-Sample T-Test</option>
+                        <option value="regression" selected>Regression</option>
+                    </select>
+                    <fieldset class="explanation-control">
+                        <legend>Explanations</legend>
+                        <label><input type="radio" name="explanationMode" value="show" checked> Show</label>
+                        <label><input type="radio" name="explanationMode" value="hide"> Hide</label>
+                    </fieldset>
+                </div>
+            </div>
+            <div class="info-box explanation">
+                Copy two adjacent columns from Excel and paste them below. Put the explanatory variable (X) first and the response variable (Y) second. Each row must contain one pair of numbers.
+                Import the data to see summary statistics and a scatterplot.
+            </div>
+            <label for="dataInput">Paste spreadsheet data</label>
+            <textarea id="dataInput" spellcheck="false" placeholder="X&#9;Y&#10;1&#9;2&#10;2&#9;4"></textarea>
+            <label class="checkbox"><input type="checkbox" id="hasHeaders"> First row contains column headings</label>
+            <div class="buttons">
+                <button type="button" id="importBtn">Import Data</button>
+                <button type="button" id="clearBtn">Clear</button>
+                <button type="button" id="saveWorkBtn">Save My Work</button>
+                <button type="button" id="openWorkBtn">Open Work</button>
+            </div>
+            <input type="file" id="workFile" accept=".json,application/json" hidden aria-label="Choose saved regression work">
+            <p>Save My Work downloads a file containing your data and analysis settings. You can keep it in Downloads or move it to Google Drive, then use Open Work to restore it.</p>
+            <p id="workStatus" role="status" aria-live="polite"></p>
+            <div id="error" class="error" role="alert" hidden></div>
+        </section>
+        <section class="card" id="preview" hidden aria-labelledby="previewTitle">
+            <h2 id="previewTitle">Summary for <span id="summaryName">Y</span></h2>
+            <p id="rowCount" aria-live="polite"></p>
+            <p class="info-box explanation" id="variationExplanation"></p>
+            <p class="explanation">In these formulas, y<sub>i</sub> is a Y value, <math aria-label="y bar"><mover accent="true"><mi>y</mi><mo>&#x00AF;</mo></mover></math> is the mean, and n is the number of pairs.</p>
+            <div class="statistics">
+                <div class="statistic">
+                    <h3>Mean</h3>
+                    <div class="formula">
+                        <math display="block" aria-label="y bar equals the sum of y sub i from i equals 1 to n, divided by n">
+                            <mover accent="true"><mi>y</mi><mo>&#x00AF;</mo></mover><mo>=</mo>
+                            <mfrac><mrow><munderover><mo>&#x2211;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>y</mi><mi>i</mi></msub></mrow><mi>n</mi></mfrac>
+                        </math>
+                        <span>=</span> <strong id="yMean"></strong>
+                    </div>
+                </div>
+                <div class="statistic">
+                    <h3>Total sum of squares (SST)</h3>
+                    <div class="formula">
+                        <math display="block" aria-label="S S T equals the sum from i equals 1 to n of y sub i minus y bar squared">
+                            <mi mathvariant="normal">SST</mi><mo>=</mo>
+                            <munderover><mo>&#x2211;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
+                            <msup><mrow><mo>(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>&#x2212;</mo><mover accent="true"><mi>y</mi><mo>&#x00AF;</mo></mover><mo>)</mo></mrow><mn>2</mn></msup>
+                        </math>
+                        <span>=</span> <strong id="ySumSquares"></strong>
+                    </div>
+                    <p class="explanation" id="sstExplanation"></p>
+                </div>
+                <div class="statistic">
+                    <h3>Sample variance</h3>
+                    <div class="formula">
+                        <math display="block" aria-label="s sub y squared equals the sum from i equals 1 to n of y sub i minus y bar squared, divided by n minus 1">
+                            <msubsup><mi>s</mi><mi>y</mi><mn>2</mn></msubsup><mo>=</mo>
+                            <mfrac>
+                                <mrow><munderover><mo>&#x2211;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msup><mrow><mo>(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>&#x2212;</mo><mover accent="true"><mi>y</mi><mo>&#x00AF;</mo></mover><mo>)</mo></mrow><mn>2</mn></msup></mrow>
+                                <mrow><mi>n</mi><mo>&#x2212;</mo><mn>1</mn></mrow>
+                            </mfrac>
+                        </math>
+                        <span>=</span> <strong id="yVariance"></strong>
+                    </div>
+                </div>
+                <div class="statistic">
+                    <h3>Sample standard deviation</h3>
+                    <div class="formula">
+                        <math display="block" aria-label="s sub y equals the square root of the sum from i equals 1 to n of y sub i minus y bar squared, divided by n minus 1">
+                            <msub><mi>s</mi><mi>y</mi></msub><mo>=</mo><msqrt>
+                                <mfrac>
+                                    <mrow><munderover><mo>&#x2211;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msup><mrow><mo>(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>&#x2212;</mo><mover accent="true"><mi>y</mi><mo>&#x00AF;</mo></mover><mo>)</mo></mrow><mn>2</mn></msup></mrow>
+                                    <mrow><mi>n</mi><mo>&#x2212;</mo><mn>1</mn></mrow>
+                                </mfrac>
+                            </msqrt>
+                        </math>
+                        <span>=</span> <strong id="yStdDev"></strong>
+                    </div>
+                </div>
+            </div>
+            <h2>Scatterplot</h2>
+            <svg id="scatterplot" viewBox="0 0 640 400" role="img"></svg>
+            <div class="buttons">
+                <button type="button" id="viewDataBtn">View Data</button>
+                <button type="button" id="regressionBtn">Find Least-Squares Line</button>
+            </div>
+            <p id="regressionResult" role="status" hidden></p>
+            <section id="regressionDetails" aria-labelledby="regressionDetailsTitle" hidden>
+                <h2 id="regressionDetailsTitle">Regression Results</h2>
+                <p class="explanation">In these formulas, &#x0177;<sub>i</sub> is the predicted Y value for pair i.</p>
+                <div class="statistic">
+                    <h3>Regression sum of squares (SSR)</h3>
+                    <div class="formula">
+                        <math display="block" aria-label="S S R equals the sum from i equals 1 to n of y hat sub i minus y bar squared">
+                            <mi mathvariant="normal">SSR</mi><mo>=</mo>
+                            <munderover><mo>&#x2211;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
+                            <msup><mrow><mo>(</mo><msub><mi>&#x0177;</mi><mi>i</mi></msub><mo>&#x2212;</mo><mover accent="true"><mi>y</mi><mo>&#x00AF;</mo></mover><mo>)</mo></mrow><mn>2</mn></msup>
+                        </math>
+                        <span>=</span> <strong id="ssr"></strong>
+                    </div>
+                </div>
+                <div class="statistic">
+                    <h3>Residual error sum of squares (SSE)</h3>
+                    <div class="formula">
+                        <math display="block" aria-label="S S E equals the sum from i equals 1 to n of y sub i minus y hat sub i squared">
+                            <mi mathvariant="normal">SSE</mi><mo>=</mo>
+                            <munderover><mo>&#x2211;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
+                            <msup><mrow><mo>(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>&#x2212;</mo><msub><mi>&#x0177;</mi><mi>i</mi></msub><mo>)</mo></mrow><mn>2</mn></msup>
+                        </math>
+                        <span>=</span> <strong id="sse"></strong>
+                    </div>
+                </div>
+                <div class="statistic">
+                    <h3>Variation in Y "explained"</h3>
+                    <div class="formula">
+                        <math display="block" aria-label="R squared equals S S R divided by S S T">
+                            <msup><mi>R</mi><mn>2</mn></msup><mo>=</mo>
+                            <mfrac><mi mathvariant="normal">SSR</mi><mi mathvariant="normal">SST</mi></mfrac>
+                        </math>
+                        <span>=</span> <strong id="rSquared"></strong>
+                    </div>
+                </div>
+                <p id="regressionConclusion"></p>
+                <section aria-labelledby="significanceTitle">
+                    <h2 id="significanceTitle">Is this relationship statistically significant?</h2>
+                    <p class="explanation">Finding a least-squares line does not prove that there is a statistically significant correlation between the variables. A significance test helps assess whether the observed relationship could be due to random chance. Assuming the null hypothesis that there is no linear relationship in the population, the p-value measures how likely it is to observe a relationship at least this strong from random sampling.</p>
+                    <p class="explanation">For simple linear regression, the F-test and the two-tailed slope t-test test the same relationship.</p>
+                    <ul class="explanation">
+                        <li>These tests assume independent observations and a linear relationship with normally distributed errors of constant variance.</li>
+                        <li>Correlation does not prove causation, even when the relationship is statistically significant.</li>
+                    </ul>
+                    <fieldset class="test-options">
+                        <legend>Choose a significance test</legend>
+                        <label><input type="radio" name="significanceTest" value="f" checked> F-test of the overall relationship</label>
+                        <label><input type="radio" name="significanceTest" value="t"> Two-tailed t-test of the slope for <span id="slopeTestName">X</span></label>
+                    </fieldset>
+                    <label for="significanceAlpha">Significance level (α)</label>
+                    <input type="number" id="significanceAlpha" min="0" max="1" step="any" value="0.05">
+                    <div class="buttons" style="margin-top: 12px;">
+                        <button type="button" id="runSignificanceBtn">Perform Significance Test</button>
+                    </div>
+                    <div id="significanceError" class="error" role="alert" hidden></div>
+                    <div id="significanceResult" role="status" hidden>
+                        <h3 id="significanceResultTitle"></h3>
+                        <p id="significanceHypotheses"></p>
+                        <p id="significanceDegrees"></p>
+                        <p id="significanceStatistic"></p>
+                        <p id="significanceCritical"></p>
+                        <p id="significancePValue"></p>
+                        <h3>Test statistic and critical value</h3>
+                        <svg id="significanceChart" viewBox="0 0 640 290" role="img"></svg>
+                        <p>Red dashed line: critical value; green line: test statistic; shaded area: rejection region.</p>
+                        <p id="significanceChartNote"></p>
+                        <div class="decision-box" aria-labelledby="significanceDecisionTitle">
+                            <div id="significanceDecisionTitle" class="decision-title">Your Decision</div>
+                            <div class="decision-buttons">
+                                <button type="button" class="decision-btn reject" data-decision="reject" aria-pressed="false">Reject H₀</button>
+                                <button type="button" class="decision-btn fail" data-decision="fail" aria-pressed="false">Fail to Reject H₀</button>
+                            </div>
+                            <button type="button" id="checkSignificanceDecision">Check Your Answer</button>
+                            <div id="significanceFeedback" role="status" hidden></div>
+                        </div>
+                    </div>
+                </section>
+            </section>
+        </section>
+        <dialog id="dataDialog" aria-labelledby="dataDialogTitle">
+            <h2 id="dataDialogTitle">Imported Data</h2>
+            <div class="table-container">
+                <table>
+                    <thead><tr><th scope="col">Row</th><th scope="col" id="xHeading">X</th><th scope="col" id="yHeading">Y</th></tr></thead>
+                    <tbody id="dataRows"></tbody>
+                </table>
+            </div>
+            <button type="button" id="closeDataBtn">Close</button>
+        </dialog>
+    </main>
+    <script src="./statistics-math.js"></script>
+    <script src="./regression.js"></script>
+    <script src="./explanation-mode.js"></script>
+</body>
+</html>

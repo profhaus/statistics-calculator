@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Statistics Calculator</title>
+    <title>Professor Hausman's Statistics Calculator</title>
+    <link rel="stylesheet" href="./explanation-mode.css">
     <style>
         * {
             margin: 0;
@@ -377,6 +378,26 @@
             min-width: fit-content;
         }
 
+        @media (max-width: 600px) {
+            body.collapsed-mode #popStdDevGroup .label-row,
+            body.collapsed-mode #sampleStdDevGroup .label-row {
+                flex: 1;
+                min-width: 0;
+            }
+
+            body.collapsed-mode #popStdDevGroup .label-row label,
+            body.collapsed-mode #sampleStdDevGroup .label-row label {
+                min-width: 0;
+                white-space: normal;
+            }
+
+            body.collapsed-mode #popStdDevGroup input[type="number"],
+            body.collapsed-mode #sampleStdDevGroup input[type="number"] {
+                flex: 1 1 0;
+                min-width: 0;
+            }
+        }
+
         body.collapsed-mode input[type="number"],
         body.collapsed-mode .radio-group {
             flex: 1;
@@ -440,22 +461,26 @@
 <body>
     <div class="container">
         <div class="calculator">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <div style="display: flex; flex-wrap: wrap; gap: 15px; justify-content: space-between; align-items: center; margin-bottom: 20px;">
                 <div>
-                    <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
-                        <h1 style="margin-bottom: 0;">Statistics Calculator</h1>
+                    <h1 style="margin-bottom: 10px;">Professor Hausman's Statistics Calculator</h1>
+                    <div class="calculator-controls" style="margin-bottom: 10px;">
                         <select id="testSelector" style="padding: 8px 12px; border: 2px solid #1976d2; border-radius: 4px; font-size: 14px; font-weight: 600; background-color: white; color: #1976d2; cursor: pointer;">
                             <option value="home">Home</option>
                             <option value="z-test">Z-Test (Known σ)</option>
+                            <option value="proportion-z">Z-Test for a Population Proportion</option>
                             <option value="t-test" selected>T-Test (Unknown σ)</option>
                             <option value="two-sample-t">Two-Sample T-Test</option>
+                            <option value="regression">Regression</option>
                         </select>
+                        <fieldset class="explanation-control">
+                            <legend>Explanations</legend>
+                            <label><input type="radio" name="explanationMode" value="show" checked> Show</label>
+                            <label><input type="radio" name="explanationMode" value="hide"> Hide</label>
+                        </fieldset>
                     </div>
                     <p class="subtitle" id="testSubtitle" style="margin-bottom: 0;">One-Sample Z-Test for Population Mean</p>
                 </div>
-                <button id="collapsedModeToggle" style="background-color: #666; color: white; padding: 10px 15px; font-size: 12px; white-space: nowrap; height: fit-content;">
-                    Hide Explanations
-                </button>
             </div>
 
             <div class="info-box" id="testInfo">
@@ -646,28 +671,9 @@
         </div>
     </div>
 
+    <script src="./statistics-math.js"></script>
+    <script src="./distribution-chart.js"></script>
     <script src="./calculator.js"></script>
-    <script>
-        // Collapsed mode toggle
-        const collapsedModeToggle = document.getElementById("collapsedModeToggle");
-        
-        collapsedModeToggle.addEventListener("click", () => {
-            document.body.classList.toggle("collapsed-mode");
-            if (document.body.classList.contains("collapsed-mode")) {
-                collapsedModeToggle.textContent = "Show Explanations";
-                localStorage.setItem("calculatorMode", "collapsed");
-            } else {
-                collapsedModeToggle.textContent = "Hide Explanations";
-                localStorage.setItem("calculatorMode", "expanded");
-            }
-        });
-
-        // Start in expanded mode every time the calculator loads.
-        window.addEventListener("load", () => {
-            document.body.classList.remove("collapsed-mode");
-            collapsedModeToggle.textContent = "Hide Explanations";
-            localStorage.setItem("calculatorMode", "expanded");
-        });
-    </script>
+    <script src="./explanation-mode.js"></script>
 </body>
 </html>

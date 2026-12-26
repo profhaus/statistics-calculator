@@ -42,13 +42,13 @@ function inverseTCDF(p, df) {
     return (low + high) / 2;
 }
 
-function drawDistributionChart(tStatistic, criticalValue, testType, df) {
+function drawDistributionChart(tStatistic, criticalValue, testType, df, alpha) {
     const chart = document.getElementById("distributionChart");
     chart.innerHTML = "";
 
     const width = 600;
-    const height = 300;
-    const margin = { top: 30, right: 20, bottom: 55, left: 50 };
+    const height = 355;
+    const margin = { top: 85, right: 20, bottom: 55, left: 50 };
     const plotWidth = width - margin.left - margin.right;
     const plotHeight = height - margin.top - margin.bottom;
     const minT = -4;
@@ -57,6 +57,7 @@ function drawDistributionChart(tStatistic, criticalValue, testType, df) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("width", width);
     svg.setAttribute("height", height);
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     svg.setAttribute("style", "max-width:100%; height:auto; background:#fafafa; border:1px solid #ddd; border-radius:4px;");
     const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
     group.setAttribute("transform", `translate(${margin.left},${margin.top})`);
@@ -165,6 +166,39 @@ function drawDistributionChart(tStatistic, criticalValue, testType, df) {
     axisLabel.textContent = "T-Values";
     group.appendChild(axisLabel);
 
+    const legendX = plotWidth - 190;
+    const legendLine = (y, color, dashed) => {
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", legendX);
+        line.setAttribute("x2", legendX + 20);
+        line.setAttribute("y1", y);
+        line.setAttribute("y2", y);
+        line.setAttribute("stroke", color);
+        line.setAttribute("stroke-width", dashed ? "2" : "3");
+        if (dashed) line.setAttribute("stroke-dasharray", "5,5");
+        group.appendChild(line);
+    };
+    const legendText = (y, content) => {
+        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        text.setAttribute("x", legendX + 25);
+        text.setAttribute("y", y);
+        text.setAttribute("font-size", "12");
+        text.setAttribute("fill", "#333");
+        if (content.length > 25) {
+            text.setAttribute("textLength", "155");
+            text.setAttribute("lengthAdjust", "spacingAndGlyphs");
+        }
+        text.textContent = content;
+        group.appendChild(text);
+    };
+    const tailAlpha = testType === "two-tailed" ? alpha / 2 : alpha;
+    const alphaValue = tailAlpha === 0 ? `${alpha} / 2` : tailAlpha;
+    legendLine(-65, "#ff0000", true);
+    legendText(-61, "Critical Value");
+    legendText(-46, testType === "two-tailed" ? `α/2 = ${alphaValue} (each tail)` : `α = ${alphaValue}`);
+    legendLine(-28, "#4caf50", false);
+    legendText(-24, "Your T-Statistic");
+
     chart.appendChild(svg);
 }
 
@@ -197,21 +231,12 @@ function updateHigherSampleLabels() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    const modeToggle = document.getElementById("collapsedModeToggle");
-    modeToggle.addEventListener("click", () => {
-        document.body.classList.toggle("collapsed-mode");
-        const collapsed = document.body.classList.contains("collapsed-mode");
-        modeToggle.textContent = collapsed ? "Show Explanations" : "Hide Explanations";
-        localStorage.setItem("twoSampleCalculatorMode", collapsed ? "collapsed" : "expanded");
-    });
-    document.body.classList.remove("collapsed-mode");
-    modeToggle.textContent = "Hide Explanations";
-    localStorage.setItem("twoSampleCalculatorMode", "expanded");
-
     document.getElementById("testSelector").addEventListener("change", event => {
         if (event.target.value === "home") window.location.href = "index.html";
         if (event.target.value === "z-test") window.location.href = "calculator.html";
+        if (event.target.value === "proportion-z") window.location.href = "proportion-z.html";
         if (event.target.value === "t-test") window.location.href = "calculator.html";
+        if (event.target.value === "regression") window.location.href = "regression.html";
     });
 
     document.querySelectorAll('input[name="testType"]').forEach(radio => radio.addEventListener("change", updateTailUI));
@@ -308,7 +333,7 @@ function calculate() {
         `The T-statistic is ${tStatistic.toFixed(4)}. This measures how many standard errors the observed difference is from the null value of zero.`;
     document.getElementById("pValueInterpretation").textContent =
         `The P-value is ${pValue.toFixed(6)}. ${pValue < alpha ? "It is less than" : "It is not less than"} the significance level (${alpha}), so the evidence ${reject ? "supports rejecting" : "does not support rejecting"} the null hypothesis.`;
-    drawDistributionChart(tStatistic, criticalValue, testType, df);
+    drawDistributionChart(tStatistic, criticalValue, testType, df, alpha);
     document.getElementById("results").classList.add("show");
 
     const name1 = document.getElementById("sample1Name").value.trim() || "Sample 1";

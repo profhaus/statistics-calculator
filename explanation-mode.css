@@ -1,0 +1,41 @@
+.calculator-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.explanation-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+.explanation-control legend {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0;
+}
+
+.explanation-control label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: normal;
+}
+
+.explanation-control input[type="radio"] {
+    width: auto;
+    margin: 0;
+    padding: 0;
+}
+
+body.collapsed-mode .explanation {
+    display: none;
+}
